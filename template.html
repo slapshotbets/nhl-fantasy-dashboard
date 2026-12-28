@@ -42,6 +42,7 @@ a.p{color:var(--c1);cursor:pointer;text-decoration:underline}
 <label id="strbox">Strength<select id="str"><option value="lines">Show all as lines</option><option value="all">All situations only</option><option value="ev">Even strength only</option><option value="pp">Power play only</option><option value="sh">Shorthanded only</option></select></label>
 <label>Form window<select id="x"><option value="5">Last 5 games</option><option value="10" selected>Last 10 games</option><option value="15">Last 15 games</option><option value="20">Last 20 games</option></select></label>
 <label>Compare form to<select id="base"><option value="range">Selected dates</option><option value="82">Previous 82 games</option><option value="all">All earlier games</option></select></label>
+<label>Injury-shortened games<select id="short"><option value="skip">Leave out of form</option><option value="keep">Count them</option></select></label>
 </div>
 <details class="weights"><summary>Fantasy scoring settings</summary>
 <div class="bar" style="margin-top:8px"><button id="espn">ESPN standard</button><button id="yahoo">Yahoo default</button><span class="mut">Change any value to match your league.</span></div>
@@ -122,12 +123,32 @@ const okType=i=>{const t=+$("gtype").value,v=$("venue").value;return(!t||G[C.gam
 const inRange=i=>{const d=date(i);return d>=$("from").value&&d<=$("to").value};
 const posOK=p=>{const f=$("pos").value,x=P[p][1];return f==="S"?x!=="G":f==="F"?"CLR".includes(x):x===f};
 const games=p=>rows[p].filter(i=>okType(i)&&inRange(i));
+// ---------- availability, worked out from the team's schedule (the data has no injury report) ----------
+let sched=[];
+const season=i=>G[C.game[i]][0];
+function buildSchedule(){const seen=new Set();sched=M.teams.map(()=>({}));for(let i=0;i<M.n;i++){const k=C.team[i]*65536+C.game[i];if(seen.has(k))continue;seen.add(k);(sched[C.team[i]][season(i)]??=[]).push(date(i))}}
+const teamGames=(team,yr,after,before)=>(sched[team][yr]??[]).filter(d=>d>after&&d<before).length;
+function availability(p){const g=isGoalie(p),long=g?10:5,outAt=g?8:3,end=$("to").value,all=rows[p].filter(i=>date(i)<=end);
+ if(!all.length)return{back:"",out:0,missed:0,current:false};
+ let back="",gap=0,missed=0,prev="";const yr=seasonOf(end);
+ for(const i of all){const m=teamGames(C.team[i],season(i),prev,date(i));if(m>=long){back=date(i);gap=m}if(season(i)===yr)missed+=m;prev=date(i)}
+ const last=all[all.length-1],current=season(last)===yr,out=current?teamGames(C.team[last],yr,date(last),end+"~"):0;
+ return{back,gap,out:out>=outAt?out:0,missed:missed+out,current}}
+const isGoalie=p=>P[p][1]==="G";
+const seasonOf=end=>{let y=G[0][0],best="";for(const g of G)if(g[2]<=end&&g[2]>best){best=g[2];y=g[0]}return y};
+// A skater who got under half his usual ice time probably left the game hurt
+function fullGames(p,list){if(isGoalie(p)||$("short").value==="keep")return list;
+ const t=list.slice(-82).map(i=>C.toi[i]).sort((a,b)=>a-b),usual=t[t.length>>1];return list.filter(i=>C.toi[i]>=usual/2)}
 // ---------- form ----------
 const TIERS=["Cold","Slowing down","Steady","Heating up","On fire"];
 function form(p,s){
- const X=+$("x").value,mode=$("base").value,all=rows[p].filter(i=>okType(i)&&date(i)<=$("to").value&&s.d(i));
- if(all.length<X)return null;
- const recent=all.slice(-X),before=all.slice(0,-X);
+ const X=+$("x").value,mode=$("base").value,av=availability(p),played=rows[p].filter(i=>okType(i)&&date(i)<=$("to").value),full=fullGames(p,played),all=full.filter(i=>s.d(i));
+ // After a long absence only games since the return count, so earlier games can't decide the rating
+ let recent=all.slice(-X);const since=av.back?recent.filter(i=>date(i)>=av.back):recent,returned=since.length<recent.length;
+ if(returned)recent=since;
+ if(returned&&recent.length<5)return{justBack:true,games:recent.length,av};
+ if(recent.length<Math.min(X,5)||(!returned&&recent.length<X))return null;
+ const before=all.slice(0,all.length-recent.length);
  let base=mode==="range"?before.filter(inRange):mode==="82"?before.slice(-82):before,fallback=false;
  if(mode==="range"&&base.length<10){base=before.slice(-82);fallback=true}
  if(base.length<10)return null;
@@ -135,9 +156,9 @@ function form(p,s){
  // How unusual is the recent stretch, given how much this player normally swings from game to game
  let sum=0,sq=0;const both=base.concat(recent);for(const i of both){const e=s.n(i)-b.v*s.d(i);sum+=e;sq+=e*e}
  const sd=Math.sqrt(Math.max(0,sq/both.length-(sum/both.length)**2));let rs=0;for(const i of recent)rs+=s.n(i)-b.v*s.d(i);
- let z=sd?rs/(sd*Math.sqrt(X)):0;if(s.low)z=-z;
- return{recent:r.v,base:b.v,diff:r.v-b.v,change:(s.low?-1:1)*(r.v-b.v),z,tier:z>=1.5?4:z>=.5?3:z>-.5?2:z>-1.5?1:0,n:base.length,fallback,last:date(all[all.length-1]),idx:recent}}
-const badge=f=>f?`<span class="badge t${f.tier}">${TIERS[f.tier]}</span>`:'<span class="badge tn">Not enough games</span>';
+ let z=sd?rs/(sd*Math.sqrt(recent.length)):0;if(s.low)z=-z;
+ return{av,games:recent.length,returned,short:played.length-full.length,recent:r.v,base:b.v,diff:r.v-b.v,change:(s.low?-1:1)*(r.v-b.v),z,tier:z>=1.5?4:z>=.5?3:z>-.5?2:z>-1.5?1:0,n:base.length,fallback,last:date(played[played.length-1]),idx:recent}}
+const badge=f=>!f?'<span class="badge tn">Not enough games</span>':f.justBack?'<span class="badge tn">Just back</span>':`<span class="badge t${f.tier}">${TIERS[f.tier]}</span>`;
 // ---------- player lookup ----------
 let label=[],byLabel=new Map();
 const find=id=>byLabel.get($(id).value.trim().toLowerCase())??null;
@@ -180,9 +201,14 @@ const samePos=p=>q=>{const a=P[p][1],b=P[q][1];return a==="G"?b==="G":a==="D"?b=
 function playerView(){const sel=selected(),s=stat(),list=defs();
  const missing=["p1","p2"].filter(id=>$(id).value.trim()&&(find(id)===null||!posOK(find(id))));
  $("warn").textContent=missing.length?"That player isn't in the selected position. Change the Position filter or pick from the suggestions.":sel.length?"":"Search for a player to begin.";
- $("forms").innerHTML=sel.map(x=>{const f=form(x.p,s),P_=P[x.p];return `<div class="form" style="border-color:${x.color}">${P_[4]?`<img class="head" src="${esc(P_[4])}" alt="" onerror="this.remove()">`:""}<div>
-  <b style="font-size:17px">${logo(M.teams.indexOf(P_[2]))}${esc(x.name)}</b> <span class="mut">${POS[P_[1]]??P_[1]} · #${P_[3]}</span><br>${badge(f)}
-  <div>${f?`${s.name}, last ${$("x").value} games: <b>${fmt(f.recent,s,1)}</b>${s.ratio?"":" per game"}<br>Usual pace: <b>${fmt(f.base,s,1)}</b> (${f.diff>=0?"+":""}${fmt(f.diff,s,1)})<br><span class="mut">Based on ${f.n} ${f.fallback?"earlier":"comparison"} games. Last played ${f.last}.</span>`:`<span class="mut">Needs ${$("x").value} recent games plus 10 to compare against.</span>`}</div></div></div>`}).join("");
+ $("forms").innerHTML=sel.map(x=>{const f=form(x.p,s),P_=P[x.p],av=availability(x.p),rated=f&&!f.justBack;
+  const status=av.out?`<span class="badge t1">Out: missed last ${av.out} games</span>`:"";
+  const body=rated?`${s.name}, last ${f.games} games${f.returned?" (since returning)":""}: <b>${fmt(f.recent,s,1)}</b>${s.ratio?"":" per game"}<br>Usual pace: <b>${fmt(f.base,s,1)}</b> (${f.diff>=0?"+":""}${fmt(f.diff,s,1)})<br><span class="mut">Based on ${f.n} ${f.fallback?"earlier":"comparison"} games. Last played ${f.last}.</span>`
+   :f?`<span class="mut">${f.games} game${f.games===1?"":"s"} since missing time. A rating appears after 5.</span>`:`<span class="mut">Needs ${$("x").value} recent games plus 10 to compare against.</span>`;
+  const notes=[av.missed?`Missed ${av.missed} team games this season.`:"",rated&&f.short?`${f.short} shortened game${f.short===1?"":"s"} left out of form.`:""].filter(Boolean).join(" ");
+  return `<div class="form" style="border-color:${x.color}">${P_[4]?`<img class="head" src="${esc(P_[4])}" alt="" onerror="this.remove()">`:""}<div>
+  <b style="font-size:17px">${logo(M.teams.indexOf(P_[2]))}${esc(x.name)}</b> <span class="mut">${POS[P_[1]]??P_[1]} · #${P_[3]}</span><br>${badge(f)} ${status}
+  <div>${body}<div class="mut">${notes}</div></div></div></div>`}).join("");
  const G_=sel.map(x=>games(x.p));
  const card=d=>{const vals=G_.map(g=>{const t=total(g,d);return{main:d.ratio||d.avg?fmt(t.v,d):g.length?fmt(t.n,d):"–",sub:d.ratio||d.avg||!g.length?"":`${fmt(t.v,d,1)} per game`}});
   return `<div class="card"><span>${d.avg?"Ice time per game":d.name}</span><b>${vals[0].main}</b><span>${vals[0].sub}</span>${vals[1]?`<i>${vals[1].main} <span>${vals[1].sub}</span></i>`:""}</div>`};
@@ -214,16 +240,17 @@ function playerView(){const sel=selected(),s=stat(),list=defs();
  table("log",["Date","Player","Opponent",...(isG()?["Result"]:[]),...lk.map(k_=>list.find(d=>d.key===k_).name)],sel.flatMap((x,j)=>G_[j].map(i=>({i,x}))).sort((a,b)=>date(b.i)<date(a.i)?-1:date(b.i)>date(a.i)?1:0).slice(0,300).map(({i,x})=>[date(i),esc(x.name),`${home(i)?"vs":"at"} ${logo(C.opp[i])}${M.teams[C.opp[i]]}`,...(isG()?[dn[dec(i)]||"–"]:[]),...lk.map(k_=>{const d=list.find(q=>q.key===k_),v=d.d(i)?d.n(i)/d.d(i):null;return fmt(v,d)})]))}
 
 // ---------- hot & cold ----------
-function rankView(){const s=stat(),X=+$("x").value,end=day($("to").value);
- const all=[];for(let p=0;p<P.length;p++){if(!posOK(p))continue;const f=form(p,s);if(f&&end-day(f.last)<=14)all.push({p,...f})}
- $("rnote").textContent=`${s.name}, last ${X} games against each player's usual pace. Only players who played within 14 days of the end date are listed. Click a name to open that player.`;
- const head=["#","Player",`Last ${X}`,"Usual","Change","Form"],good=o=>(s.low?-1:1)*o.recent;
- const make=list=>list.slice(0,25).map((o,i)=>[i+1,link(o.p),fmt(o.recent,s,1),fmt(o.base,s,1),(o.diff>=0?"+":"")+fmt(o.diff,s,1),badge(o)]);
+function rankView(){const s=stat(),X=+$("x").value;
+ const all=[];let out=0,back=0;for(let p=0;p<P.length;p++){if(!posOK(p))continue;const f=form(p,s);if(!f)continue;
+  if(!f.av.current)continue;if(f.av.out){out++;continue}if(f.justBack){back++;continue}all.push({p,...f})}
+ $("rnote").textContent=`${s.name}, last ${X} games played (fewer if a player recently returned from an absence) against each player's usual pace. Missed games never count as zeros. Left off: ${out} players who have sat out their team's latest games (injured, scratched or sent down) and ${back} just back. Click a name to open that player.`;
+ const head=["#","Player",`Recent`,"GP","Usual","Change","Form"],good=o=>(s.low?-1:1)*o.recent;
+ const make=list=>list.slice(0,100).map((o,i)=>[i+1,link(o.p),fmt(o.recent,s,1),o.games,fmt(o.base,s,1),(o.diff>=0?"+":"")+fmt(o.diff,s,1),badge(o)]);
  table("hot",head,make([...all].sort((a,b)=>good(b)-good(a))));
  table("drop",head,make(all.filter(o=>o.change<0).sort((a,b)=>a.change-b.change)));
  table("rise",head,make(all.filter(o=>o.change>0).sort((a,b)=>b.change-a.change)));
- const toi=defs().find(d=>d.key==="toi"),ice=all.map(o=>{const f=form(o.p,toi);return f&&{p:o.p,...f}}).filter(Boolean).sort((a,b)=>Math.abs(b.diff)-Math.abs(a.diff)).slice(0,25);
- table("ice",["#","Player",`Minutes, last ${X}`,"Usual","Change"],ice.map((o,i)=>[i+1,link(o.p),o.recent.toFixed(1),o.base.toFixed(1),(o.diff>=0?"+":"")+o.diff.toFixed(1)]))}
+ const toi=defs().find(d=>d.key==="toi"),ice=all.map(o=>{const f=form(o.p,toi);return f&&!f.justBack&&{p:o.p,...f}}).filter(Boolean).sort((a,b)=>Math.abs(b.diff)-Math.abs(a.diff)).slice(0,100);
+ table("ice",["#","Player",`Recent minutes`,"GP","Usual","Change"],ice.map((o,i)=>[i+1,link(o.p),o.recent.toFixed(1),o.games,o.base.toFixed(1),(o.diff>=0?"+":"")+o.diff.toFixed(1)]))}
 
 // ---------- distribution ----------
 function distView(){const s=stat(),min=Math.max(1,+$("min").value||1),sel=selected();
@@ -266,6 +293,7 @@ async function start(){
  const T={H:Uint16Array,B:Uint8Array,b:Int8Array};let o=0;
  for(const [k,t] of M.columns){const n=M.n*T[t].BYTES_PER_ELEMENT;C[k]=new T[t](db.slice(o,o+n));o+=n}
  rows=P.map(()=>[]);for(let i=0;i<M.n;i++)rows[C.player[i]].push(i);
+ buildSchedule();
  const seen={};P.forEach(p=>{const k=`${p[0]} (${p[2]}, ${POS[p[1]]??p[1]})`;seen[k]=(seen[k]??0)+1});
  label=P.map(p=>{const k=`${p[0]} (${p[2]}, ${POS[p[1]]??p[1]})`;return seen[k]>1?`${k} #${p[3]}`:k});
  label.forEach((l,i)=>byLabel.set(l.toLowerCase(),i));
@@ -280,7 +308,7 @@ async function start(){
  statOptions();preset("season");
  $("load").hidden=true;$("app").hidden=false;
  $("p1").value=label[bestPlayer()]??"";
- for(const id of ["gtype","venue","stat","str","x","base","roll","min","p1","p2"])$(id).onchange=render;
+ for(const id of ["gtype","venue","stat","str","x","base","short","roll","min","p1","p2"])$(id).onchange=render;
  for(const id of ["from","to"])$(id).onchange=()=>{$("preset").value="";render()};
  $("preset").onchange=()=>{if($("preset").value)preset($("preset").value);render()};
  $("pos").onchange=()=>{statOptions();const a=find("p1");if(a===null||!posOK(a))$("p1").value=label[bestPlayer()]??"";const b=find("p2");if(b!==null&&!posOK(b))$("p2").value="";render()};
