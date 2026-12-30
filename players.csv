@@ -1161,7 +1161,7 @@ pid,name,headshot
 8481582,Nick Robertson,https://assets.nhle.com/mugs/nhl/20262027/PIT/8481582.png
 8481585,Egor Afanasyev,https://assets.nhle.com/mugs/nhl/20222023/NSH/8481585.png
 8481591,Sam Poulin,https://assets.nhle.com/mugs/nhl/20222023/PIT/8481591.png
-8481592,Jakob Pelletier,https://assets.nhle.com/mugs/nhl/20242025/PHI/8481592.png
+8481592,Jakob Pelletier,https://assets.nhle.com/mugs/nhl/20262027/TBL/8481592.png
 8481593,Jayden Struble,https://assets.nhle.com/mugs/nhl/20262027/NSH/8481593.png
 8481594,Nathan Légaré,https://assets.nhle.com/mugs/nhl/20242025/NJD/8481594.png
 8481596,Shane Pinto,https://assets.nhle.com/mugs/nhl/20262027/OTT/8481596.png
@@ -1199,7 +1199,7 @@ pid,name,headshot
 8481712,Matěj  Blümel,https://assets.nhle.com/mugs/nhl/20232024/DAL/8481712.png
 8481716,Dmitri Voronkov,https://assets.nhle.com/mugs/nhl/20262027/CBJ/8481716.png
 8481719,Max Crozier,https://assets.nhle.com/mugs/nhl/20262027/TBL/8481719.png
-8481720,Nick Abruzzese,https://assets.nhle.com/mugs/nhl/20242025/TOR/8481720.png
+8481720,Nick Abruzzese,https://assets.nhle.com/mugs/nhl/20262027/TBL/8481720.png
 8481721,Arseny Gritsyuk,https://assets.nhle.com/mugs/nhl/20262027/NJD/8481721.png
 8481725,Elmer Soderblom,https://assets.nhle.com/mugs/nhl/20262027/PIT/8481725.png
 8481726,Adam Edstrom,https://assets.nhle.com/mugs/nhl/20262027/NSH/8481726.png
@@ -1416,6 +1416,7 @@ pid,name,headshot
 8483450,Ryan Greene,https://assets.nhle.com/mugs/nhl/20262027/CHI/8483450.png
 8483452,Hunter Haight,https://assets.nhle.com/mugs/nhl/20252026/MIN/8483452.png
 8483457,Lane Hutson,https://assets.nhle.com/mugs/nhl/20262027/MTL/8483457.png
+8483459,Dylan James,https://assets.nhle.com/mugs/nhl/20262027/DET/8483459.png
 8483460,David Jiricek,https://assets.nhle.com/mugs/nhl/20262027/PHI/8483460.png
 8483461,Devin Kaplan,https://assets.nhle.com/mugs/nhl/20242025/PHI/8483461.png
 8483463,Aleksanteri Kaskimaki,https://assets.nhle.com/mugs/nhl/20262027/STL/8483463.png
@@ -1474,9 +1475,10 @@ pid,name,headshot
 8483678,Elias Pettersson,https://assets.nhle.com/mugs/nhl/20262027/VAN/8483678.png
 8483679,Anton Johansson,https://assets.nhle.com/mugs/nhl/20262027/DET/8483679.png
 8483683,Tomas Hamara,https://assets.nhle.com/mugs/nhl/20242025/OTT/8483683.png
-8483686,Adam Engstrom,https://assets.nhle.com/mugs/nhl/20252026/MTL/8483686.png
+8483686,Adam Engstrom,https://assets.nhle.com/mugs/nhl/20262027/MTL/8483686.png
 8483690,Noah Laba,https://assets.nhle.com/mugs/nhl/20262027/NYR/8483690.png
 8483695,Amadeus Lombardi,https://assets.nhle.com/mugs/nhl/20262027/NJD/8483695.png
+8483696,Cole O'Hara,https://assets.nhle.com/mugs/nhl/20262027/NSH/8483696.png
 8483703,Sergei Murashov,https://assets.nhle.com/mugs/nhl/20262027/PIT/8483703.png
 8483709,Abram Wiebe,https://assets.nhle.com/mugs/nhl/20252026/CGY/8483709.png
 8483710,Dennis Hildeby,https://assets.nhle.com/mugs/nhl/20262027/TBL/8483710.png
@@ -1485,7 +1487,7 @@ pid,name,headshot
 8483732,Vsevolod Komarov,https://assets.nhle.com/mugs/nhl/20252026/BUF/8483732.png
 8483733,Nikita Grebenkin,https://assets.nhle.com/mugs/nhl/20262027/PHI/8483733.png
 8483746,Vyacheslav Buteyets,https://assets.nhle.com/mugs/nhl/20252026/ANA/8483746.png
-8483752,Dominic James,https://assets.nhle.com/mugs/nhl/20252026/TBL/8483752.png
+8483752,Dominic James,https://assets.nhle.com/mugs/nhl/20262027/TBL/8483752.png
 8483760,Hunter McDonald,https://assets.nhle.com/mugs/nhl/20252026/PHI/8483760.png
 8483763,Maksymilian Szuber,https://assets.nhle.com/mugs/nhl/20252026/MTL/8483763.png
 8483766,David Spacek,https://assets.nhle.com/mugs/nhl/20262027/MIN/8483766.png
@@ -1545,7 +1547,7 @@ pid,name,headshot
 8484387,Matvei Michkov,https://assets.nhle.com/mugs/nhl/20262027/PHI/8484387.png
 8484388,Daniil But,https://assets.nhle.com/mugs/nhl/20252026/UTA/8484388.png
 8484390,Roman Kantserov,https://assets.nhle.com/mugs/nhl/20262027/CHI/8484390.png
-8484403,Florian Xhekaj,https://assets.nhle.com/mugs/nhl/20252026/MTL/8484403.png
+8484403,Florian Xhekaj,https://assets.nhle.com/mugs/nhl/20262027/MTL/8484403.png
 8484406,Ty Mueller,https://assets.nhle.com/mugs/nhl/20262027/VAN/8484406.png
 8484471,Emmitt Finnie,https://assets.nhle.com/mugs/nhl/20262027/DET/8484471.png
 8484494,Aiden Fink,https://assets.nhle.com/mugs/nhl/20252026/NSH/8484494.png
